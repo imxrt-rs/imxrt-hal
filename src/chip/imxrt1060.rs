@@ -4,13 +4,14 @@
 //! 1060 chips.
 
 pub use drivers::{
-    adc, ccm_10xx as ccm, dcdc, dma, gpio, iomuxc_10xx as iomuxc, ocotp, pit, sai, snvs, tempmon,
+    adc, can, ccm_10xx as ccm, dcdc, dma, gpio, iomuxc_10xx as iomuxc, ocotp, pit, sai, snvs, tempmon,
     trng,
 };
 
 #[macro_use]
 mod drivers {
     pub mod adc;
+    pub mod can;
     pub mod dcdc;
     pub mod dma;
     pub mod gpio;

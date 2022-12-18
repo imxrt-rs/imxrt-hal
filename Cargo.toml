@@ -40,6 +40,10 @@ version = "0.2.6"
 package = "embedded-hal"
 version = "1.0.0"
 
+[dependencies.ecan]
+package = "embedded-can"
+version = "0.4.1"
+
 [dependencies.embedded-io]
 package = "embedded-io"
 version = "0.7.1"
