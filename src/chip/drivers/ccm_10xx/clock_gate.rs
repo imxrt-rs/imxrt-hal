@@ -58,8 +58,6 @@
 
 use crate::ral::{self, ccm::CCM};
 
-pub mod can;
-
 /// A clock gate setting.
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
