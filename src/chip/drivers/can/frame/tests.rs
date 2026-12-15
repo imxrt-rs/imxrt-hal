@@ -1,4 +1,4 @@
-use crate::can::{frame::Frame, ExtendedId, StandardId};
+use crate::can::{ExtendedId, StandardId, frame::Frame};
 
 #[test]
 fn data_greater_remote() {

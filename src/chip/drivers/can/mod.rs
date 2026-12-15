@@ -436,21 +436,11 @@ impl<P, const M: u8> CAN<P, M> {
                 for i in 0..max_mailbox {
                     if i < max_mailbox / 2 {
                         let code = FlexCanMailboxCSCode::RxEmpty.to_code_reg() | 0x00400000 | {
-                            if i < max_mailbox / 4 {
-                                0
-                            } else {
-                                0x00200000
-                            }
+                            if i < max_mailbox / 4 { 0 } else { 0x00200000 }
                         };
                         this.write_mailbox(i, Some(code), None, None);
                         let eacen = read_reg!(ral::can, this.reg, CTRL2, EACEN == EACEN_1);
-                        let rximr = {
-                            if eacen {
-                                1_u32 << 30
-                            } else {
-                                0
-                            }
-                        };
+                        let rximr = { if eacen { 1_u32 << 30 } else { 0 } };
                         this.write_mailbox_rximr(i, Some(rximr));
                     } else {
                         // set inactive
