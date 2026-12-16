@@ -117,6 +117,7 @@ imxrt1060evk = [
     "imxrt-log",
 ]
 teensy4 = [
+    "can",
     "sai",
     "imxrt-iomuxc/imxrt1060",
     "imxrt-ral/imxrt1062",
@@ -163,6 +164,9 @@ logging-defmt = ["imxrt-log/defmt"]
 #
 # See board-specific documentation for its effects.
 spi = []
+
+# Not all boards and MCUs have a CAN peripheral.
+can = []
 
 # Not all boards have a SAI peripheral set up.
 # Only enable this feature if your board supports
