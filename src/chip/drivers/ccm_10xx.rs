@@ -522,6 +522,7 @@ macro_rules! ccm_flexio {
 }
 
 /// CAN clock root
+#[cfg(not(feature = "imxrt1010"))]
 pub mod can_clk {
     use crate::ral::{self, ccm::CCM};
 

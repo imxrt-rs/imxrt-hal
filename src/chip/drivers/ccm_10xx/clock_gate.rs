@@ -403,6 +403,7 @@ where
 }
 
 /// Returns the FlexCAN clock gate locator.
+#[cfg(not(feature = "imxrt1010"))]
 #[inline(always)]
 pub const fn can<const N: u8>() -> Locator
 where
@@ -416,6 +417,7 @@ where
 }
 
 /// Returns the FlexCAN Peripheral Engine gate locator.
+#[cfg(not(feature = "imxrt1010"))]
 #[inline(always)]
 pub const fn can_pe<const N: u8>() -> Locator
 where
