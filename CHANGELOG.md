@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Add ENET clock gates for supported 10xx MCUs.
+
 ## 0.6.1 - 2026-11-08
 
 **BREAKING** Remove the `"imxrt1064"` feature, which does not build as of 0.6.0.

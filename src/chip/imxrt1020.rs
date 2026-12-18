@@ -54,8 +54,12 @@ pub(crate) mod config {
         }
 
         /// Re-exported by the common clock_gate module.
+        #[path = "clock_gate"]
         pub(crate) mod clock_gate {
             use crate::chip::ccm::clock_gate;
+
+            mod enet;
+            pub use enet::enet;
 
             /// All clock gates downstream of the PERCLK root clock.
             pub const PERCLK_CLOCK_GATES: &[clock_gate::Locator] = &[

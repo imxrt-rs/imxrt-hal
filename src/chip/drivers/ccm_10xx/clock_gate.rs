@@ -92,7 +92,7 @@ impl Setting {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(unused)]
 #[repr(u8)]
-enum Register {
+pub(crate) enum Register {
     CCGR0,
     CCGR1,
     CCGR2,
@@ -103,14 +103,14 @@ enum Register {
     CCGR7,
 }
 
-use Register::*;
+pub(crate) use Register::*;
 
 /// Clock gate.
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(unused)]
 #[repr(u8)]
-enum Gate {
+pub(crate) enum Gate {
     CG0,
     CG1,
     CG2,
@@ -129,7 +129,7 @@ enum Gate {
     CG15,
 }
 
-use Gate::*;
+pub(crate) use Gate::*;
 
 impl Gate {
     /// Compute the bitshift required to access this gate field
@@ -151,7 +151,7 @@ pub struct Locator {
     gate: Gate,
 }
 
-const fn locator(register: Register, gate: Gate) -> Locator {
+pub(crate) const fn locator(register: Register, gate: Gate) -> Locator {
     Locator { register, gate }
 }
 
