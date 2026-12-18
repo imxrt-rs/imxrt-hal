@@ -50,6 +50,7 @@ pub(crate) mod config {
 
         pub(crate) mod analog {
             pub mod pll1;
+            pub mod pll6;
             pub mod pll7;
         }
 

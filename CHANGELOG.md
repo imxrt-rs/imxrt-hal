@@ -4,6 +4,8 @@
 
 Add ENET clock gates for supported 10xx MCUs.
 
+Add a `ccm::analog::pll6` module, the ENET PLL, for 1060 MCUs.
+
 ## 0.6.1 - 2026-11-08
 
 **BREAKING** Remove the `"imxrt1064"` feature, which does not build as of 0.6.0.
