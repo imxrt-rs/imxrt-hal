@@ -48,7 +48,7 @@ impl Ocotp {
     fn check_status(&mut self) -> Poll<Result<(), Error>> {
         let (busy, error) = ral::read_reg!(ocotp, self.ocotp, CTRL, BUSY, ERROR);
         if error != 0 {
-            ral::write_reg!(ocotp, self.ocotp, CTRL_SET, ERROR: 1);
+            ral::write_reg!(ocotp, self.ocotp, CTRL_CLR, ERROR: 1);
             return Poll::Ready(Err(Error::LockedRegionAccess));
         }
         if busy != 0 {

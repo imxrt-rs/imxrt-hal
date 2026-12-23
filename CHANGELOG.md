@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Correctly clear OCOTP errors.
+
 Add ENET clock gates for supported 10xx MCUs.
 
 Add a `ccm::analog::pll6` module, the ENET PLL, for 1060 MCUs.
