@@ -39,14 +39,17 @@ pub mod filter;
 mod frame;
 
 pub use self::embedded_hal::{ExtendedId, Id, StandardId};
-pub use frame::{CodeReg, Data, FlexCanMailboxCSCode, Frame, IdReg};
+pub use frame::{CodeReg, Data, FlexCanMailboxMBCode, Frame, IdReg};
 use imxrt_iomuxc::consts::Const;
 use ral::{modify_reg, read_reg, write_reg};
 
 use crate::iomuxc::flexcan;
 use crate::ral;
 
-use core::marker::PhantomData;
+//use core::marker::PhantomData;
+
+/// Any CAN instance.
+type AnyInstance = crate::AnyInstance<ral::can::RegisterBlock>;
 
 /// Error from the FlexCan peripheral.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,11 +74,11 @@ pub struct Pins<Tx, Rx> {
 }
 
 /// A CAN master
-pub struct CAN<P, const M: u8> {
-    reg: ral::can::Instance<M>,
-    _pins: PhantomData<P>,
-    _module: PhantomData<ral::can::RegisterBlock>,
-    clock_frequency: u32,
+pub struct CAN {
+    reg: AnyInstance,
+    //_pins: PhantomData<P>,
+    //_module: PhantomData<ral::can::RegisterBlock>,
+    //clock_frequency: u32,
     _mailbox_reader_index: u8,
 }
 
@@ -88,56 +91,40 @@ pub struct MailboxData {
     pub mailbox_number: u8,
 }
 
-impl<Tx, Rx, const N: u8> CAN<Pins<Tx, Rx>, N>
-where
-    Tx: flexcan::Pin<Signal = flexcan::Tx, Module = Const<N>>,
-    Rx: flexcan::Pin<Signal = flexcan::Rx, Module = Const<N>>,
-{
+impl CAN {
+    /// Number of FIFO RX mailboxes
+    pub const NUMBER_FIFO_RX_MAILBOXES: u32 = 6;
+
     /// Creates a new CAN object.
     /// 1. Prepares the supplied TX and RX pins for flexcan operation
     /// 2. Initializes the CAN peripheral hardware + starts peripheral operation
-    pub fn new(
+    pub fn new<Tx, Rx, const N: u8>(
         instance: ral::can::Instance<N>,
         mut tx: Tx,
         mut rx: Rx,
-        clock_frequency: u32,
-    ) -> Self {
+        //clock_frequency: u32, // TODO(trainman419): CAN bit rate?
+    ) -> Self
+    where
+        Tx: flexcan::Pin<Signal = flexcan::Tx, Module = Const<N>>,
+        Rx: flexcan::Pin<Signal = flexcan::Rx, Module = Const<N>>,
+    {
         imxrt_iomuxc::flexcan::prepare(&mut tx);
         imxrt_iomuxc::flexcan::prepare(&mut rx);
 
-        Self::init(instance, clock_frequency)
-    }
-
-    fn init(instance: ral::can::Instance<N>, clock_frequency: u32) -> Self {
         let mut can = CAN {
-            reg: instance,
-            _pins: PhantomData,
-            _module: PhantomData,
-            clock_frequency,
+            reg: crate::into_any(instance),
+            //_pins: PhantomData,
+            //_module: PhantomData,
+            //clock_frequency,
             _mailbox_reader_index: 0,
         };
         can.begin();
         can
     }
-}
-
-impl<P, const M: u8> CAN<P, M> {
-    /// Number of FIFO RX mailboxes
-    pub const NUMBER_FIFO_RX_MAILBOXES: u32 = 6;
-
-    fn while_frozen<F: FnMut(&mut Self) -> R, R>(&mut self, mut act: F) -> R {
-        let frz_flag_negate = ral::read_reg!(ral::can, self.reg, MCR, FRZACK == FRZACK_0);
-        self.enter_freeze_mode();
-        let res = act(self);
-        if frz_flag_negate {
-            self.exit_freeze_mode();
-        }
-        res
-    }
 
     /// Initializes the CAN peripheral
     /// See section 43.8.1: FLEXCAN Initialization Sequence of the i.MX RT1060 Processor Reference Manual for details
-    pub fn begin(&mut self) {
+    fn begin(&mut self) {
         ral::modify_reg!(ral::can, self.reg, MCR, MDIS: MDIS_0);
 
         self.enter_freeze_mode();
@@ -179,19 +166,29 @@ impl<P, const M: u8> CAN<P, M> {
         self.exit_freeze_mode();
     }
 
+    fn while_frozen<F: FnMut(&mut Self) -> R, R>(&mut self, mut act: F) -> R {
+        let frz_flag_negate = ral::read_reg!(ral::can, self.reg, MCR, FRZACK == FRZACK_0);
+        self.enter_freeze_mode();
+        let res = act(self);
+        if frz_flag_negate {
+            self.exit_freeze_mode();
+        }
+        res
+    }
+
     /// Returns the instance number
     pub fn instance_number(&self) -> u8 {
-        M
+        ral::can::number(&*self.reg).unwrap()
     }
 
     /// Returns `true` if this is `can1`
     pub fn is_can1(&self) -> bool {
-        M == 1
+        1 == self.instance_number()
     }
 
     /// Returns `true` if this is `can2`
     pub fn is_can2(&self) -> bool {
-        M == 2
+        2 == self.instance_number()
     }
 
     /// Returns the base address of this peripheral
@@ -201,7 +198,7 @@ impl<P, const M: u8> CAN<P, M> {
     }
 
     /// Relinquishes ownership of the instance
-    pub fn free(self) -> ral::can::Instance<M> {
+    pub fn free(self) -> AnyInstance {
         self.reg
     }
 
@@ -241,7 +238,9 @@ impl<P, const M: u8> CAN<P, M> {
     /// NOTE: This clock frequency is not derived from reading clocks.
     /// It is calculated based on the input clock frequency when the [`CAN`] object was created
     pub fn get_clock(&self) -> u32 {
-        self.clock_frequency
+        // TODO(trainman419): This seems like it could be computed from the clock module.
+        //self.clock_frequency
+        0
     }
 
     /// Returns an Optional `\[u32; 3\]` lookup table for setting
@@ -426,7 +425,7 @@ impl<P, const M: u8> CAN<P, M> {
                 for i in this.mailbox_offset()..max_mailbox {
                     this.write_mailbox(
                         i,
-                        Some(FlexCanMailboxCSCode::TxInactive.to_code_reg()),
+                        Some(FlexCanMailboxMBCode::TxInactive.to_code_reg()),
                         None,
                         None,
                     );
@@ -435,7 +434,7 @@ impl<P, const M: u8> CAN<P, M> {
             } else {
                 for i in 0..max_mailbox {
                     if i < max_mailbox / 2 {
-                        let code = FlexCanMailboxCSCode::RxEmpty.to_code_reg() | 0x00400000 | {
+                        let code = FlexCanMailboxMBCode::RxEmpty.to_code_reg() | 0x00400000 | {
                             if i < max_mailbox / 4 { 0 } else { 0x00200000 }
                         };
                         this.write_mailbox(i, Some(code), None, None);
@@ -446,7 +445,7 @@ impl<P, const M: u8> CAN<P, M> {
                         // set inactive
                         this.write_mailbox(
                             i,
-                            Some(FlexCanMailboxCSCode::TxInactive.to_code_reg()),
+                            Some(FlexCanMailboxMBCode::TxInactive.to_code_reg()),
                             Some(0),
                             Some([0x00; 8]),
                         );
@@ -689,7 +688,7 @@ impl<P, const M: u8> CAN<P, M> {
 
         let code = self.read_mailbox_code(mailbox_number);
         let cr = CodeReg::new(code);
-        let c = FlexCanMailboxCSCode::from_code_reg(code);
+        let c = FlexCanMailboxMBCode::from_code_reg(code);
 
         let mailbox_addr = self.mailbox_number_to_address(mailbox_number);
 
@@ -697,7 +696,7 @@ impl<P, const M: u8> CAN<P, M> {
             // return None from a transmit mailbox
             c if c.is_tx_mailbox() => None,
             // full or overrun
-            c if (c == FlexCanMailboxCSCode::RxFull) | (c == FlexCanMailboxCSCode::RxOverrun) => {
+            c if (c == FlexCanMailboxMBCode::RxFull) | (c == FlexCanMailboxMBCode::RxOverrun) => {
                 let dlc = cr.dlc();
                 let id =
                     unsafe { core::ptr::read_volatile((mailbox_addr + 0x4_u32) as *const u32) };
@@ -723,20 +722,19 @@ impl<P, const M: u8> CAN<P, M> {
 
                 self.write_mailbox(
                     mailbox_number,
-                    Some(FlexCanMailboxCSCode::RxEmpty.to_code_reg()),
+                    Some(FlexCanMailboxMBCode::RxEmpty.to_code_reg()),
                     None,
                     None,
                 );
                 read_reg!(ral::can, self.reg, TIMER);
                 self.write_iflag_bit(mailbox_number);
 
-                match Frame::new_from_raw_slice(code, id, &data[..dlc as usize]) {
-                    Some(frame) => Some(MailboxData {
+                Frame::new_from_raw_slice(code, id, &data[..dlc as usize]).map(|frame| {
+                    MailboxData {
                         frame,
                         mailbox_number,
-                    }),
-                    None => None,
-                }
+                    }
+                })
             }
             _ => None,
         }
@@ -800,7 +798,7 @@ impl<P, const M: u8> CAN<P, M> {
         self.write_iflag_bit(mailbox_number);
         self.write_mailbox(
             mailbox_number,
-            Some(FlexCanMailboxCSCode::TxInactive.to_code_reg()),
+            Some(FlexCanMailboxMBCode::TxInactive.to_code_reg()),
             None,
             None,
         );
@@ -836,12 +834,12 @@ impl<P, const M: u8> CAN<P, M> {
             /* enable mailbox interrupt */
             self.write_imask_bit(mailbox_number, true);
             return;
-        } else if let Some(d) = self.read_mailbox(mailbox_number) {
-            if (d.frame.code.to_code_reg() & 0x0F000000) >> 3 != 0 {
-                /* transmit interrupt keeper */
-                self.write_imask_bit(mailbox_number, true);
-                return;
-            }
+        } else if let Some(d) = self.read_mailbox(mailbox_number)
+            && (d.frame.code.to_code_reg() & 0x0F000000) >> 3 != 0
+        {
+            /* transmit interrupt keeper */
+            self.write_imask_bit(mailbox_number, true);
+            return;
         }
         /* disable mailbox interrupt */
         self.write_imask_bit(mailbox_number, false);
@@ -898,17 +896,19 @@ impl<P, const M: u8> CAN<P, M> {
         let iflag = self.read_iflag();
 
         /* if DMA is disabled, ONLY THEN can you handle FIFO in ISR */
-        if self.fifo_enabled() & (imask & 0x00000020 != 0) & (iflag & 0x00000020 != 0) {
-            if let Some(mailbox_data) = self.read_mailbox(0) {
-                self.write_iflag_bit(5);
-                if iflag & 0x00000040 != 0 {
-                    self.write_iflag_bit(6);
-                }
-                if iflag & 0x00000080 != 0 {
-                    self.write_iflag_bit(7);
-                }
-                return Some(mailbox_data);
+        if self.fifo_enabled()
+            && (imask & 0x00000020 != 0)
+            && (iflag & 0x00000020 != 0)
+            && let Some(mailbox_data) = self.read_mailbox(0)
+        {
+            self.write_iflag_bit(5);
+            if iflag & 0x00000040 != 0 {
+                self.write_iflag_bit(6);
             }
+            if iflag & 0x00000080 != 0 {
+                self.write_iflag_bit(7);
+            }
+            return Some(mailbox_data);
         }
 
         None
@@ -920,8 +920,8 @@ impl<P, const M: u8> CAN<P, M> {
     #[inline(always)]
     pub fn transmit(&mut self, frame: &Frame) -> nb::Result<(), Error> {
         for i in self.mailbox_offset()..self.get_max_mailbox() {
-            if let FlexCanMailboxCSCode::TxInactive =
-                FlexCanMailboxCSCode::from_code_reg(self.read_mailbox_code(i))
+            if let FlexCanMailboxMBCode::TxInactive =
+                FlexCanMailboxMBCode::from_code_reg(self.read_mailbox_code(i))
             {
                 self.write_tx_mailbox(i, frame);
                 return Ok(());

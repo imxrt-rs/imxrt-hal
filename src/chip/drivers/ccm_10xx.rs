@@ -537,6 +537,8 @@ pub mod can_clk {
     /// The largest flexcan clock divider.
     pub const MAX_DIVIDER: u32 = 64;
 
+    /// Set Flexcan clock divider.
+    /// divider will be clamped to 1 and 64, inclusive.
     #[inline(always)]
     pub fn set_divider(ccm: &mut CCM, divider: u32) {
         let podf = divider.clamp(MIN_DIVIDER, MAX_DIVIDER) - 1;

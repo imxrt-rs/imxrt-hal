@@ -6,7 +6,7 @@ use embedded_can;
 pub(crate) use embedded_can::ErrorKind;
 pub use embedded_can::{ExtendedId, Id, StandardId};
 
-impl<P, const M: u8> embedded_can::nb::Can for CAN<P, M> {
+impl embedded_can::nb::Can for CAN {
     type Frame = Frame;
 
     type Error = Error;
@@ -63,12 +63,12 @@ impl embedded_can::Frame for Frame {
 
     #[inline]
     fn is_extended(&self) -> bool {
-        self.is_extended()
+        self.code.is_extended()
     }
 
     #[inline]
     fn is_remote_frame(&self) -> bool {
-        self.is_remote_frame()
+        Frame::is_remote_frame(self)
     }
 
     #[inline]

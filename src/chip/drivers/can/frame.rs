@@ -41,15 +41,11 @@ impl Frame {
     /// Creates a new data frame.
     #[inline(always)]
     pub fn new_from_raw_slice(code: u32, id: u32, data: &[u8]) -> Option<Self> {
-        if let Some(data) = Data::new(data) {
-            Some(Self {
-                code: CodeReg::new(code),
-                id: IdReg::new(id),
-                data,
-            })
-        } else {
-            None
-        }
+        Data::new(data).map(|data| Self {
+            code: CodeReg::new(code),
+            id: IdReg::new(id),
+            data,
+        })
     }
 
     /// Creates a new remote frame with configurable data length code (DLC).
@@ -111,10 +107,10 @@ impl Frame {
         self.data.len() as u8
     }
 
-    /// Returns the Message Buffer Word 0 with the Message Buffer Code set to [`FlexCanMailboxCSCode::TxOnce`] (DATA)
+    /// Returns the Message Buffer Word 0 with the Message Buffer Code set to [`FlexCanMailboxMBCode::TxOnce`] (DATA)
     #[inline(always)]
     pub fn to_tx_once_code(&self) -> u32 {
-        ((self.dlc() as u32) << CodeReg::DLC_SHIFT) | FlexCanMailboxCSCode::TxOnce.to_code_reg()
+        ((self.dlc() as u32) << CodeReg::DLC_SHIFT) | FlexCanMailboxMBCode::TxOnce.to_code_reg()
     }
 
     /// Returns the frame data (0..8 bytes in length) if this is a data frame.
@@ -150,11 +146,9 @@ impl PartialEq for Frame {
 /// message buffer matching / arbitration process
 ///
 /// See Section 43.5, and Table 43-5/43-6 in the i.MX RT1060 Processor Reference Manual for additional information
-///
-/// TODO: Rename to MBCode as reference manual calls this "Message Buffer Code"
 #[derive(Debug, Eq, PartialEq, Clone, Copy)]
 #[repr(u8)]
-pub enum FlexCanMailboxCSCode {
+pub enum FlexCanMailboxMBCode {
     /// MB is not active
     RxInactive = 0b0000,
     /// MB is active and empty
@@ -182,26 +176,26 @@ pub enum FlexCanMailboxCSCode {
     Unknown,
 }
 
-impl ::core::convert::From<u8> for FlexCanMailboxCSCode {
+impl ::core::convert::From<u8> for FlexCanMailboxMBCode {
     #[inline(always)]
     fn from(value: u8) -> Self {
         match value {
-            v if v == FlexCanMailboxCSCode::RxInactive as u8 => FlexCanMailboxCSCode::RxInactive,
-            v if v == FlexCanMailboxCSCode::RxEmpty as u8 => FlexCanMailboxCSCode::RxEmpty,
-            v if v == FlexCanMailboxCSCode::RxFull as u8 => FlexCanMailboxCSCode::RxFull,
-            v if v == FlexCanMailboxCSCode::RxOverrun as u8 => FlexCanMailboxCSCode::RxOverrun,
-            v if v == FlexCanMailboxCSCode::RxAnswer as u8 => FlexCanMailboxCSCode::RxAnswer,
-            v if v == FlexCanMailboxCSCode::RxBusy as u8 => FlexCanMailboxCSCode::RxBusy,
-            v if v == FlexCanMailboxCSCode::TxInactive as u8 => FlexCanMailboxCSCode::TxInactive,
-            v if v == FlexCanMailboxCSCode::TxAbort as u8 => FlexCanMailboxCSCode::TxAbort,
-            v if v == FlexCanMailboxCSCode::TxOnce as u8 => FlexCanMailboxCSCode::TxOnce,
-            v if v == FlexCanMailboxCSCode::TxAnswer as u8 => FlexCanMailboxCSCode::TxAnswer,
-            _ => FlexCanMailboxCSCode::Unknown,
+            v if v == FlexCanMailboxMBCode::RxInactive as u8 => FlexCanMailboxMBCode::RxInactive,
+            v if v == FlexCanMailboxMBCode::RxEmpty as u8 => FlexCanMailboxMBCode::RxEmpty,
+            v if v == FlexCanMailboxMBCode::RxFull as u8 => FlexCanMailboxMBCode::RxFull,
+            v if v == FlexCanMailboxMBCode::RxOverrun as u8 => FlexCanMailboxMBCode::RxOverrun,
+            v if v == FlexCanMailboxMBCode::RxAnswer as u8 => FlexCanMailboxMBCode::RxAnswer,
+            v if v == FlexCanMailboxMBCode::RxBusy as u8 => FlexCanMailboxMBCode::RxBusy,
+            v if v == FlexCanMailboxMBCode::TxInactive as u8 => FlexCanMailboxMBCode::TxInactive,
+            v if v == FlexCanMailboxMBCode::TxAbort as u8 => FlexCanMailboxMBCode::TxAbort,
+            v if v == FlexCanMailboxMBCode::TxOnce as u8 => FlexCanMailboxMBCode::TxOnce,
+            v if v == FlexCanMailboxMBCode::TxAnswer as u8 => FlexCanMailboxMBCode::TxAnswer,
+            _ => FlexCanMailboxMBCode::Unknown,
         }
     }
 }
 
-impl FlexCanMailboxCSCode {
+impl FlexCanMailboxMBCode {
     /// Shifts the CODE to the proper offset within the Message Buffer Word 0. Returns a full 32b word
     #[inline(always)]
     pub fn to_code_reg(&self) -> u32 {
@@ -275,17 +269,17 @@ impl CodeReg {
 
     /// Set the 4 bit code content for a CodeReg
     #[inline(always)]
-    pub fn set_code(&mut self, code: FlexCanMailboxCSCode) -> Self {
+    pub fn set_code(&mut self, code: FlexCanMailboxMBCode) -> Self {
         Self::new(self.0 & ((code as u32) << Self::CODE_SHIFT))
     }
 
     /// Get the 4 bit code content for a CodeReg.
     ///
-    /// This may return the variant [`FlexCanMailboxCSCode::Unknown`],
+    /// This may return the variant [`FlexCanMailboxMBCode::Unknown`],
     /// which must be handled appropriately for the intended usage.
     #[inline(always)]
-    pub fn code(&self) -> FlexCanMailboxCSCode {
-        FlexCanMailboxCSCode::from(((self.0 & Self::CODE_MASK) >> Self::CODE_SHIFT) as u8)
+    pub fn code(&self) -> FlexCanMailboxMBCode {
+        FlexCanMailboxMBCode::from(((self.0 & Self::CODE_MASK) >> Self::CODE_SHIFT) as u8)
     }
 
     /// The frame timestamp, captured from the peripheral's free-running timer.

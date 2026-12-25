@@ -205,3 +205,7 @@ required-features = ["board/imxrt-log","board/sai","board/teensy4"]
 [[example]]
 name = "rtic_sai_sgtl5000"
 required-features = ["board/imxrt-log","board/sai","board/teensy4"]
+
+[[example]]
+name = "rtic_can"
+required-features = ["board/imxrt-log","board/can","board/teensy4"]
