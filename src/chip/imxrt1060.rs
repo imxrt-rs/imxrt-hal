@@ -4,13 +4,14 @@
 //! 1060 chips.
 
 pub use drivers::{
-    adc, ccm_10xx as ccm, dcdc, dma, gpio, iomuxc_10xx as iomuxc, ocotp, pit, sai, snvs, tempmon,
-    trng,
+    adc, can, ccm_10xx as ccm, dcdc, dma, gpio, iomuxc_10xx as iomuxc, ocotp, pit, sai, snvs,
+    tempmon, trng,
 };
 
 #[macro_use]
 mod drivers {
     pub mod adc;
+    pub mod can;
     pub mod dcdc;
     pub mod dma;
     pub mod gpio;
@@ -97,6 +98,14 @@ pub(crate) mod config {
                 clock_gate::lpi2c::<2>(),
                 clock_gate::lpi2c::<3>(),
                 clock_gate::lpi2c::<4>(),
+            ];
+
+            /// All clock gates downstream of the flexcan root clock
+            pub const FLEXCAN_CLOCK_GATES: &[clock_gate::Locator] = &[
+                clock_gate::can::<1>(),
+                clock_gate::can::<2>(),
+                clock_gate::can_pe::<1>(),
+                clock_gate::can_pe::<2>(),
             ];
 
             /// All SAI clock gates.

@@ -40,6 +40,10 @@ version = "0.2.6"
 package = "embedded-hal"
 version = "1.0.0"
 
+[dependencies.embedded_can]
+package = "embedded-can"
+version = "0.4.1"
+
 [dependencies.embedded-io]
 package = "embedded-io"
 version = "0.7.1"
@@ -201,3 +205,7 @@ required-features = ["board/imxrt-log","board/sai","board/teensy4"]
 [[example]]
 name = "rtic_sai_sgtl5000"
 required-features = ["board/imxrt-log","board/sai","board/teensy4"]
+
+[[example]]
+name = "rtic_can"
+required-features = ["board/imxrt-log","board/can","board/teensy4"]
