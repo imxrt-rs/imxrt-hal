@@ -128,6 +128,7 @@ impl Frame {
         }
     }
 
+    /// Returns the CodeReg for this message buffer.
     pub fn code(&self) -> CodeReg {
         self.code
     }
