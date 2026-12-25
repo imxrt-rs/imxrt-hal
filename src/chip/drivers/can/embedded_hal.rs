@@ -39,21 +39,11 @@ impl embedded_can::Error for Error {
 
 impl embedded_can::Frame for Frame {
     fn new(id: impl Into<Id>, data: &[u8]) -> Option<Self> {
-        let id = match id.into() {
-            Id::Standard(id) => unsafe { Id::Standard(StandardId::new_unchecked(id.as_raw())) },
-            Id::Extended(id) => unsafe { Id::Extended(ExtendedId::new_unchecked(id.as_raw())) },
-        };
-
         let data = Data::new(data)?;
         Some(Frame::new_data(id, data))
     }
 
     fn new_remote(id: impl Into<Id>, dlc: usize) -> Option<Self> {
-        let id = match id.into() {
-            Id::Standard(id) => unsafe { Id::Standard(StandardId::new_unchecked(id.as_raw())) },
-            Id::Extended(id) => unsafe { Id::Extended(ExtendedId::new_unchecked(id.as_raw())) },
-        };
-
         if dlc <= 8 {
             Some(Frame::new_remote(id, dlc as u8))
         } else {
@@ -63,6 +53,8 @@ impl embedded_can::Frame for Frame {
 
     #[inline]
     fn is_extended(&self) -> bool {
+        // TODO(trainman419)
+        // Frame::is_extended(self) // fails to compile here with recursion error.
         self.code.is_extended()
     }
 
@@ -73,10 +65,7 @@ impl embedded_can::Frame for Frame {
 
     #[inline]
     fn id(&self) -> Id {
-        match self.id() {
-            Id::Standard(id) => unsafe { Id::Standard(StandardId::new_unchecked(id.as_raw())) },
-            Id::Extended(id) => unsafe { Id::Extended(ExtendedId::new_unchecked(id.as_raw())) },
-        }
+        self.id()
     }
 
     #[inline]

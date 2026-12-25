@@ -387,13 +387,21 @@ impl IdReg {
     /// Turns the current ID into a [`StandardID`](embedded_can::StandardId).
     #[inline(always)]
     pub fn to_standard(&self) -> Id {
-        Id::Standard(unsafe { StandardId::new_unchecked((self.0 >> Self::STANDARD_SHIFT) as u16) })
+        // TODO(trainman419) check self.0 lower bits are all 0 before shifting.
+        let id: u16 = (self.0 >> Self::STANDARD_SHIFT) as u16;
+        // Id::Standard(unsafe { StandardId::new_unchecked(id) })
+        StandardId::new(id)
+            .map(Id::Standard)
+            .expect("Invalid standard ID")
     }
 
     /// Turns the current ID into an [`ExtendedID`](embedded_can::ExtendedId).
     #[inline(always)]
     pub fn to_extended(&self) -> Id {
-        Id::Extended(unsafe { ExtendedId::new_unchecked(self.0 >> Self::EXTENDED_SHIFT) })
+        let id: u32 = self.0 >> Self::EXTENDED_SHIFT;
+        ExtendedId::new(id)
+            .map(Id::Extended)
+            .expect("Invalid extended ID")
     }
 }
 
