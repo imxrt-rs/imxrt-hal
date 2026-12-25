@@ -40,12 +40,8 @@ impl Frame {
 
     /// Creates a new data frame.
     #[inline(always)]
-    pub fn new_from_raw_slice(code: u32, id: u32, data: &[u8]) -> Option<Self> {
-        Data::new(data).map(|data| Self {
-            code: CodeReg::new(code),
-            id: IdReg::new(id),
-            data,
-        })
+    pub fn new_from_raw_slice(code: CodeReg, id: IdReg, data: &[u8]) -> Option<Self> {
+        Data::new(data).map(|data| Self { code, id, data })
     }
 
     /// Creates a new remote frame with configurable data length code (DLC).
@@ -109,8 +105,8 @@ impl Frame {
 
     /// Returns the Message Buffer Word 0 with the Message Buffer Code set to [`FlexCanMailboxMBCode::TxOnce`] (DATA)
     #[inline(always)]
-    pub fn to_tx_once_code(&self) -> u32 {
-        ((self.dlc() as u32) << CodeReg::DLC_SHIFT) | FlexCanMailboxMBCode::TxOnce.to_code_reg()
+    pub fn to_tx_once_code(&self) -> CodeReg {
+        CodeReg::dlc_with_tx_once(self.dlc())
     }
 
     /// Returns the frame data (0..8 bytes in length) if this is a data frame.
@@ -198,8 +194,8 @@ impl ::core::convert::From<u8> for FlexCanMailboxMBCode {
 impl FlexCanMailboxMBCode {
     /// Shifts the CODE to the proper offset within the Message Buffer Word 0. Returns a full 32b word
     #[inline(always)]
-    pub fn to_code_reg(&self) -> u32 {
-        (*self as u32) << CodeReg::CODE_SHIFT
+    pub fn to_code_reg(&self) -> CodeReg {
+        CodeReg::new((*self as u32) << CodeReg::CODE_SHIFT)
     }
 
     /// Extracts the CODE from Message Buffer Word 0. Returns the CODE
@@ -259,12 +255,6 @@ impl CodeReg {
     /// Creates a new code reg for an extended identifier.
     pub fn new_extended() -> Self {
         Self::new(Self::IDE_MASK)
-    }
-
-    /// Returns the register value.
-    #[inline(always)]
-    pub fn to_code_reg(&self) -> u32 {
-        self.0
     }
 
     /// Set the 4 bit code content for a CodeReg
@@ -333,6 +323,15 @@ impl CodeReg {
     pub fn rtr(self) -> bool {
         self.0 & Self::RTR_MASK != 0
     }
+
+    /// Returns a new CodeReg with the tx once bit set.
+    #[inline(always)]
+    pub fn dlc_with_tx_once(dlc: u8) -> Self {
+        Self::new(
+            ((dlc as u32) << CodeReg::DLC_SHIFT)
+                | ((FlexCanMailboxMBCode::TxOnce as u32) << CodeReg::CODE_SHIFT),
+        )
+    }
 }
 
 /// Identifier of a CAN message.
@@ -354,7 +353,7 @@ impl IdReg {
 
     /// Creates a new `IdReg`
     #[inline(always)]
-    fn new(id: u32) -> Self {
+    pub fn new(id: u32) -> Self {
         Self(id)
     }
 
