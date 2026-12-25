@@ -96,6 +96,7 @@ pub struct CAN {
     //_module: PhantomData<ral::can::RegisterBlock>,
     //clock_frequency: u32,
     mailboxes: &'static mut Mailboxes,
+    idflt_tab: &'static mut [RWRegister<u32>; 128],
     _mailbox_reader_index: u8,
 }
 
@@ -137,8 +138,11 @@ impl CAN {
             //_module: PhantomData,
             //clock_frequency,
             // SAFETY:
-            // Set up our own mailbox register reference because it isn't in the RAL.
+            // Set up our own mailbox register reference based on register base address.
             mailboxes: unsafe { &mut *((base_addr + 0x80_u32) as *mut Mailboxes) },
+            // SAFETY:
+            // Set up id-filter register based on register base address.
+            idflt_tab: unsafe { &mut *((base_addr + 0xE0_u32) as *mut [RWRegister<u32>; 128]) },
             _mailbox_reader_index: 0,
         };
         can.begin();
@@ -212,12 +216,6 @@ impl CAN {
     /// Returns `true` if this is `can2`
     pub fn is_can2(&self) -> bool {
         2 == self.instance_number()
-    }
-
-    /// Returns the base address of this peripheral
-    pub(crate) fn base_address(&self) -> u32 {
-        let addr: *const ral::can::RegisterBlock = &*self.reg;
-        addr as u32
     }
 
     /// Relinquishes ownership of the instance
@@ -691,11 +689,6 @@ impl CAN {
     }
 
     #[inline(always)]
-    fn mailbox_number_to_idflt_tab_address(&self, mailbox_number: u8) -> u32 {
-        self.base_address() + 0xE0_u32 + (mailbox_number as u32 * 0x4_u32)
-    }
-
-    #[inline(always)]
     fn read_mailbox_code(&mut self, mailbox_number: u8) -> CodeReg {
         self.mailboxes.mailboxes[mailbox_number as usize]
             .code
@@ -825,10 +818,11 @@ impl CAN {
         }
     }
 
-    fn write_mailbox_idflt_tab(&self, mailbox_number: u8, idflt_tab: Option<u32>) {
-        let mailbox_idflt_tab_addr = self.mailbox_number_to_idflt_tab_address(mailbox_number);
-        if let Some(idflt_tab) = idflt_tab {
-            unsafe { core::ptr::write_volatile((mailbox_idflt_tab_addr) as *mut u32, idflt_tab) };
+    fn write_mailbox_idflt_tab(&self, mailbox_number: u8, idflt: Option<u32>) {
+        //let mailbox_idflt_tab_addr = self.mailbox_number_to_idflt_tab_address(mailbox_number);
+        if let Some(idflt) = idflt {
+            self.idflt_tab[mailbox_number as usize].write(idflt);
+            //unsafe { core::ptr::write_volatile((mailbox_idflt_tab_addr) as *mut u32, idflt_tab) };
         }
     }
 
