@@ -12,12 +12,10 @@
 //! let can1_inst = unsafe { imxrt_ral::can::CAN1::instance() };
 //! let pads = unsafe { imxrt_hal::iomuxc::pads::Pads::new() }; // let p23 = imxrt_hal::iomuxc.gpio_ad_b1.p09,
 //!
-//! let clock_frequency = imxrt_hal::ccm::XTAL_OSCILLATOR_HZ;
 //! let mut can1 = imxrt_hal::can::CAN::new(
 //!     can1_inst,
 //!     pads.gpio_ad_b1.p08,
 //!     pads.gpio_ad_b1.p09,
-//!     clock_frequency,
 //! );
 //!
 //! can1.set_baud_rate(125_000);
@@ -42,12 +40,10 @@ pub use self::embedded_hal::{ExtendedId, Id, StandardId};
 pub use frame::{CodeReg, Data, FlexCanMailboxMBCode, Frame, IdReg};
 use imxrt_iomuxc::consts::Const;
 use ral::{RWRegister, modify_reg, read_reg, write_reg};
-//use rustc_data_structures;
 
+use crate::common::ccm::XTAL_OSCILLATOR_HZ;
 use crate::iomuxc::flexcan;
 use crate::ral;
-
-//use core::marker::PhantomData;
 
 /// Any CAN instance.
 type AnyInstance = crate::AnyInstance<ral::can::RegisterBlock>;
@@ -92,9 +88,6 @@ struct Mailboxes {
 /// A CAN master
 pub struct CAN {
     reg: AnyInstance,
-    //_pins: PhantomData<P>,
-    //_module: PhantomData<ral::can::RegisterBlock>,
-    //clock_frequency: u32,
     mailboxes: &'static mut Mailboxes,
     idflt_tab: &'static mut [RWRegister<u32>; 128],
     _mailbox_reader_index: u8,
@@ -116,12 +109,7 @@ impl CAN {
     /// Creates a new CAN object.
     /// 1. Prepares the supplied TX and RX pins for flexcan operation
     /// 2. Initializes the CAN peripheral hardware + starts peripheral operation
-    pub fn new<Tx, Rx, const N: u8>(
-        instance: ral::can::Instance<N>,
-        mut tx: Tx,
-        mut rx: Rx,
-        //clock_frequency: u32, // TODO(trainman419): CAN bit rate?
-    ) -> Self
+    pub fn new<Tx, Rx, const N: u8>(instance: ral::can::Instance<N>, mut tx: Tx, mut rx: Rx) -> Self
     where
         Tx: flexcan::Pin<Signal = flexcan::Tx, Module = Const<N>>,
         Rx: flexcan::Pin<Signal = flexcan::Rx, Module = Const<N>>,
@@ -134,9 +122,6 @@ impl CAN {
 
         let mut can = CAN {
             reg: crate::into_any(instance),
-            //_pins: PhantomData,
-            //_module: PhantomData,
-            //clock_frequency,
             // SAFETY:
             // Set up our own mailbox register reference based on register base address.
             mailboxes: unsafe { &mut *((base_addr + 0x80_u32) as *mut Mailboxes) },
@@ -254,16 +239,6 @@ impl CAN {
         ral::modify_reg!(ral::can, self.reg, CTRL2, RRS: rrs as u32)
     }
 
-    /// Returns the clock frequency
-    ///
-    /// NOTE: This clock frequency is not derived from reading clocks.
-    /// It is calculated based on the input clock frequency when the [`CAN`] object was created
-    pub fn get_clock(&self) -> u32 {
-        // TODO(trainman419): This seems like it could be computed from the clock module.
-        //self.clock_frequency
-        0
-    }
-
     /// Returns an Optional `\[u32; 3\]` lookup table for setting
     /// [`PROPSEG`](imxrt_ral::can::CTRL1::PROPSEG), [`PSEG1`](imxrt_ral::can::CTRL1::PSEG1), and [`PSEG2`](imxrt_ral::can::CTRL1::PSEG2) registers in [`Self::set_baud_rate()`]
     fn result_to_bit_table(&self, result: u8) -> Option<[u32; 3]> {
@@ -304,7 +279,7 @@ impl CAN {
             baud.abs_diff(clock_freq / (result * (divisor + 1)))
         }
 
-        let clock_freq = self.get_clock();
+        let clock_freq = XTAL_OSCILLATOR_HZ;
 
         let mut divisor = 0;
         let mut best_divisor: u32 = 0;

@@ -19,8 +19,8 @@ use crate::{
     ral::ccm::CCM,
 };
 
-#[cfg(feature = "can")]
-use crate::hal::ccm::can_clk;
+// #[cfg(feature = "can")]
+// use crate::hal::ccm::can_clk;
 
 pub(crate) const fn ipg_divider(run_mode: RunMode) -> u32 {
     match run_mode {
@@ -120,30 +120,30 @@ pub const fn lpi2c_frequency(run_mode: RunMode) -> u32 {
 
 const _: () = assert!(lpi2c_frequency(RunMode::Overdrive) == 8_000_000); // Max is 66MHz.
 
-// TODO(trainman419): I'm not sure what this is doing or if its right.
-// Need to check this against the IMXRT 1060 datasheet.
-#[cfg(feature = "can")]
-const fn can_divider(run_mode: RunMode) -> u32 {
-    match run_mode {
-        RunMode::Overdrive => 1,
-    }
-}
+// // TODO(trainman419): I'm not sure what this is doing or if its right.
+// // Need to check this against the IMXRT 1060 datasheet.
+// #[cfg(feature = "can")]
+// const fn can_divider(run_mode: RunMode) -> u32 {
+//     match run_mode {
+//         RunMode::Overdrive => 1,
+//     }
+// }
 
-#[cfg(feature = "can")]
-const fn can_selection(run_mode: RunMode) -> can_clk::Selection {
-    match run_mode {
-        RunMode::Overdrive => can_clk::Selection::Oscillator,
-    }
-}
+// #[cfg(feature = "can")]
+// const fn can_selection(run_mode: RunMode) -> can_clk::Selection {
+//     match run_mode {
+//         RunMode::Overdrive => can_clk::Selection::Oscillator,
+//     }
+// }
 
-/// Returns the CAN clock frequency for the run mode
-#[cfg(feature = "can")]
-pub const fn can_frequency(run_mode: RunMode) -> u32 {
-    let hz = match run_mode {
-        RunMode::Overdrive => XTAL_OSCILLATOR_HZ,
-    };
-    hz / can_divider(run_mode)
-}
+// /// Returns the CAN clock frequency for the run mode
+// #[cfg(feature = "can")]
+// pub const fn can_frequency(run_mode: RunMode) -> u32 {
+//     let hz = match run_mode {
+//         RunMode::Overdrive => XTAL_OSCILLATOR_HZ,
+//     };
+//     hz / can_divider(run_mode)
+// }
 
 /// Specify the SAIn clock divider for a given run mode.
 const fn sai_divider(_n: u8, run_mode: RunMode) -> u32 {
