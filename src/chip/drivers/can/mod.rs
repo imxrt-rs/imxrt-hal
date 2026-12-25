@@ -691,24 +691,12 @@ impl CAN {
     }
 
     #[inline(always)]
-    fn mailbox_number_to_address(&self, mailbox_number: u8) -> u32 {
-        self.base_address() + 0x80_u32 + (mailbox_number as u32 * 0x10_u32)
-    }
-
-    #[inline(always)]
-    fn mailbox_number_to_rximr_address(&self, mailbox_number: u8) -> u32 {
-        self.base_address() + 0x880_u32 + (mailbox_number as u32 * 0x4_u32)
-    }
-
-    #[inline(always)]
     fn mailbox_number_to_idflt_tab_address(&self, mailbox_number: u8) -> u32 {
         self.base_address() + 0xE0_u32 + (mailbox_number as u32 * 0x4_u32)
     }
 
     #[inline(always)]
     fn read_mailbox_code(&mut self, mailbox_number: u8) -> CodeReg {
-        //let mailbox_addr = self.mailbox_number_to_address(mailbox_number);
-        //unsafe { core::ptr::read_volatile(mailbox_addr as *const u32) }
         self.mailboxes.mailboxes[mailbox_number as usize]
             .code
             .read()
@@ -774,13 +762,18 @@ impl CAN {
                 .write(code);
         }
         if let Some(id) = id {
-            unsafe { core::ptr::write_volatile((mailbox_addr + 0x4_u32) as *mut u32, id) };
+            self.mailboxes.mailboxes[mailbox_number as usize]
+                .idreg
+                .write(id);
         }
         if let Some(data) = data {
-            let word0 = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
-            let word1 = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
-            unsafe { core::ptr::write_volatile((mailbox_addr + 0x8_u32) as *mut u32, word0) };
-            unsafe { core::ptr::write_volatile((mailbox_addr + 0xC_u32) as *mut u32, word1) };
+            for i in 0..7 {
+                self.mailboxes.mailboxes[mailbox_number as usize].data[i].write(data[i]);
+            }
+            // let word0 = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
+            // let word1 = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
+            // unsafe { core::ptr::write_volatile((mailbox_addr + 0x8_u32) as *mut u32, word0) };
+            // unsafe { core::ptr::write_volatile((mailbox_addr + 0xC_u32) as *mut u32, word1) };
         }
     }
 
@@ -827,9 +820,8 @@ impl CAN {
     }
 
     fn write_mailbox_rximr(&self, mailbox_number: u8, rximr: Option<u32>) {
-        let mailbox_rximr_addr = self.mailbox_number_to_rximr_address(mailbox_number);
         if let Some(rximr) = rximr {
-            unsafe { core::ptr::write_volatile((mailbox_rximr_addr) as *mut u32, rximr) };
+            self.reg.RXIMR[mailbox_number as usize].write(rximr);
         }
     }
 
