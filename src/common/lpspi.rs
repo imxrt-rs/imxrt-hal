@@ -1139,10 +1139,10 @@ impl Lpspi {
         // Restore settings
         ral::write_reg!(ral::lpspi, self.lpspi, IER, ier);
         ral::write_reg!(ral::lpspi, self.lpspi, DER, der);
-        ral::write_reg!(ral::lpspi, self.lpspi, CFGR0, cfgr0);
         ral::write_reg!(ral::lpspi, self.lpspi, CFGR1, cfgr1);
         ral::write_reg!(ral::lpspi, self.lpspi, DMR0, dmr0);
         ral::write_reg!(ral::lpspi, self.lpspi, DMR1, dmr1);
+        ral::write_reg!(ral::lpspi, self.lpspi, CFGR0, cfgr0);
         ral::write_reg!(ral::lpspi, self.lpspi, CCR, ccr);
         ral::write_reg!(ral::lpspi, self.lpspi, FCR, fcr);
 
