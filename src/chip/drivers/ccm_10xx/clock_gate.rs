@@ -402,6 +402,34 @@ where
     }]
 }
 
+/// Returns the FlexCAN clock gate locator.
+#[cfg(not(feature = "imxrt1010"))]
+#[inline(always)]
+pub const fn can<const N: u8>() -> Locator
+where
+    ral::can::Instance<N>: ral::Valid,
+{
+    [locator(CCGR0, CG7), locator(CCGR0, CG9)][if N == ral::SOLE_INSTANCE {
+        N as usize
+    } else {
+        N as usize - 1
+    }]
+}
+
+/// Returns the FlexCAN Peripheral Engine gate locator.
+#[cfg(not(feature = "imxrt1010"))]
+#[inline(always)]
+pub const fn can_pe<const N: u8>() -> Locator
+where
+    ral::can::Instance<N>: ral::Valid,
+{
+    [locator(CCGR0, CG8), locator(CCGR0, CG10)][if N == ral::SOLE_INSTANCE {
+        N as usize
+    } else {
+        N as usize - 1
+    }]
+}
+
 /// Returns the SAI clock gate locators.
 #[inline(always)]
 pub const fn sai<const N: u8>() -> Locator
